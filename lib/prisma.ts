@@ -2,13 +2,10 @@ import "dotenv/config";
 import { PrismaClient } from "../generated/prisma/client";
 import { PrismaPg } from "@prisma/adapter-pg";
 
-const connectionString =
-  process.env.DATABASE_URL ?? process.env.DATABASE_URL_DATABASE_URL;
+const connectionString = process.env.DATABASE_URL;
 
 if (!connectionString) {
-  throw new Error(
-    "No database URL found. Set DATABASE_URL (or DATABASE_URL_DATABASE_URL on Vercel)."
-  );
+  throw new Error("No database URL found. Set DATABASE_URL.");
 }
 
 const globalForPrisma = globalThis as unknown as { prisma?: PrismaClient };

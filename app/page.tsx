@@ -14,28 +14,77 @@ export default function Home() {
     const [name, setName] = useState("");
     const [surname, setSurname] = useState("");
     const [email, setEmail] = useState("");
+    const [error, setError] = useState<string | null>(null);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
     async function loadStudents() {
         const response = await fetch("/api/students");
-        const data = await response.json();
+        if (!response.ok) {
+            throw new Error("Unable to load students.");
+        }
+        const data: Student[] = await response.json();
         setStudents(data);
     }
 
     useEffect(() => {
-        loadStudents();
+        let ignore = false;
+
+        fetch("/api/students")
+            .then((response) => {
+                if (!response.ok) {
+                    throw new Error("Unable to load students.");
+                }
+                return response.json() as Promise<Student[]>;
+            })
+            .then((data: Student[]) => {
+                if (!ignore) {
+                    setStudents(data);
+                    setError(null);
+                }
+            })
+            .catch((cause: unknown) => {
+                if (!ignore) {
+                    setError(
+                        cause instanceof Error
+                            ? cause.message
+                            : "Unable to load students."
+                    );
+                }
+            });
+
+        return () => {
+            ignore = true;
+        };
     }, []);
 
     async function addStudent(e: React.FormEvent<HTMLFormElement>) {
         e.preventDefault();
-        await fetch("/api/students", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ name, surname, email }),
-        });
-        setName("");
-        setSurname("");
-        setEmail("");
-        loadStudents();
+        setError(null);
+        setIsSubmitting(true);
+
+        try {
+            const response = await fetch("/api/students", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ name, surname, email }),
+            });
+
+            if (!response.ok) {
+                const result: { error?: string } = await response.json();
+                throw new Error(result.error ?? "Unable to add student.");
+            }
+
+            setName("");
+            setSurname("");
+            setEmail("");
+            await loadStudents();
+        } catch (cause) {
+            setError(
+                cause instanceof Error ? cause.message : "Unable to add student."
+            );
+        } finally {
+            setIsSubmitting(false);
+        }
     }
 
     return (
@@ -79,9 +128,13 @@ export default function Home() {
                                 required
                             />
                         </label>
-                        <button type="submit">Add Student</button>
+                        <button type="submit" disabled={isSubmitting}>
+                            {isSubmitting ? "Adding..." : "Add Student"}
+                        </button>
                     </form>
                 </section>
+
+                {error && <p role="alert">{error}</p>}
 
                 <section className="panel students-panel" aria-labelledby="students-title">
                     <div className="section-heading">
@@ -89,7 +142,7 @@ export default function Home() {
                         <span className="student-count">{students.length}</span>
                     </div>
 
-                    {students.length === 0 ? (
+                    {error ? null : students.length === 0 ? (
                         <p className="empty-state">No students yet</p>
                     ) : (
                         <div className="student-list">

@@ -5,13 +5,15 @@
   "main": "index.js",
   "type": "module",
   "scripts": {
-  "dev": "next dev",
-  "build": "prisma generate && next build",
-  "postinstall": "prisma generate",
-  "start": "next start",
-  "lint": "eslint"
-  
-},
+    "dev": "next dev",
+    "build": "prisma generate && next build",
+    "vercel-build": "npm run db:migrate:deploy && npm run build",
+    "postinstall": "prisma generate",
+    "start": "next start",
+    "db:migrate:deploy": "prisma migrate deploy",
+    "db:migrate:status": "prisma migrate status",
+    "lint": "eslint"
+  },
   "keywords": [],
   "author": "",
   "license": "ISC",
@@ -20,8 +22,10 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
+    "eslint": "^9.39.5",
+    "eslint-config-next": "^16.5.1",
     "prisma": "^7.10.1",
-    "typescript": "7.0.2"
+    "typescript": "^6.0.3"
   },
   "dependencies": {
     "@prisma/adapter-pg": "^7.10.1",
@@ -35,5 +39,10 @@
   "allowScripts": {
     "prisma@7.10.1": true,
     "@prisma/engines@7.10.1": true
+  },
+  "overrides": {
+    "@prisma/config": {
+      "effect": "3.22.6"
+    }
   }
 }
